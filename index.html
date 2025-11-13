@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySQL 1NF Practice Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .slides-wrapper {
+            width: 85%;
+            height: 85vh;
+            overflow: hidden;
+            position: relative;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .slides-container {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+            height: 100%;
+        }
+
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            background: white;
+            padding: 40px 60px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide h1 {
+            color: #667eea;
+            font-size: 2.2em;
+            margin-bottom: 25px;
+            border-bottom: 4px solid #667eea;
+            padding-bottom: 12px;
+        }
+
+        .slide h2 {
+            color: #764ba2;
+            font-size: 1.6em;
+            margin-top: 25px;
+            margin-bottom: 12px;
+        }
+
+        .slide h3 {
+            color: #555;
+            font-size: 1.3em;
+            margin-top: 18px;
+            margin-bottom: 10px;
+        }
+
+        .sql-code {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 18px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 1.15em;
+            overflow-x: auto;
+            white-space: pre;
+            line-height: 1.9;
+            min-height: 150px;
+            max-height: 400px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .code-wrapper {
+            position: relative;
+            margin: 18px 0;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .copy-button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .copy-button:active {
+            transform: translateY(0);
+        }
+
+        .copy-button.copied {
+            background: #28a745;
+        }
+
+        .violation-box {
+            background: #f8d7da;
+            padding: 22px;
+            border-left: 5px solid #dc3545;
+            margin: 18px 0;
+            border-radius: 5px;
+            font-size: 1.15em;
+        }
+
+        .solution-box {
+            background: #d4edda;
+            padding: 22px;
+            border-left: 5px solid #28a745;
+            margin: 18px 0;
+            border-radius: 5px;
+        }
+
+        .question-box {
+            background: #fff3cd;
+            padding: 22px;
+            border-left: 5px solid #ffc107;
+            margin: 18px 0;
+            border-radius: 5px;
+            font-size: 1.15em;
+            font-weight: 500;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            padding: 22px;
+            border-left: 5px solid #17a2b8;
+            margin: 18px 0;
+            border-radius: 5px;
+        }
+
+        .concept-box {
+            background: #e7d4f5;
+            padding: 22px;
+            border-left: 5px solid #764ba2;
+            margin: 18px 0;
+            border-radius: 5px;
+            font-size: 1.15em;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 1em;
+        }
+
+        .result-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #5568d3;
+        }
+
+        .result-table td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            color: #333;
+        }
+
+        .result-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .result-table tr:hover {
+            background: #e7f0ff;
+        }
+
+        .bad-table th {
+            background: #dc3545;
+            border: 1px solid #c82333;
+        }
+
+        .good-table th {
+            background: #28a745;
+            border: 1px solid #218838;
+        }
+
+        .nav-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-button:hover {
+            background: white;
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .prev-button {
+            left: 20px;
+        }
+
+        .next-button {
+            right: 20px;
+        }
+
+        .progress-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .progress-dot.active {
+            background: white;
+            transform: scale(1.3);
+        }
+
+        ul {
+            margin: 15px 0;
+            padding-left: 30px;
+            line-height: 1.8;
+        }
+
+        li {
+            margin: 8px 0;
+        }
+
+        .highlight {
+            background: #ffeb3b;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .step-label {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            display: inline-block;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="slides-wrapper">
+            <div class="slides-container" id="slidesContainer">
+                
+                <!-- Slide 1: Introduction -->
+                <div class="slide">
+                    <h1>First Normal Form (1NF) Practice Guide</h1>
+                    <h2>What is 1NF?</h2>
+                    
+                    <div class="concept-box">
+                        <strong>Definition:</strong> A table is in First Normal Form if it satisfies the following conditions:
+                        <ul style="margin-top: 15px;">
+                            <li>Each column contains <span class="highlight">atomic (indivisible) values</span></li>
+                            <li>Each column contains values of a <span class="highlight">single data type</span></li>
+                            <li>Each column has a <span class="highlight">unique name</span></li>
+                            <li>The order in which data is stored <span class="highlight">does not matter</span></li>
+                            <li>No <span class="highlight">repeating groups</span> or arrays</li>
+                        </ul>
+                    </div>
+
+                    <h2>Why is 1NF Important?</h2>
+                    <ul>
+                        <li><strong>Data Integrity:</strong> Ensures consistent data format across all records</li>
+                        <li><strong>Query Efficiency:</strong> Makes it easier to search, filter, and sort data</li>
+                        <li><strong>Data Manipulation:</strong> Simplifies INSERT, UPDATE, and DELETE operations</li>
+                        <li><strong>Foundation:</strong> Required before achieving higher normal forms (2NF, 3NF)</li>
+                    </ul>
+                </div>
+
+                <!-- Slide 2: Initial Schema Setup -->
+                <div class="slide">
+                    <h1>Database Setup</h1>
+                    <h2>Create Sample Tables</h2>
+                    
+                    <div class="info-box">
+                        <strong>Note:</strong> We'll create both non-normalized and normalized versions of each table to practice identifying and fixing 1NF violations.
+                    </div>
+
+                    <h3>Setup Script:</h3>
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Student Courses Tables
+CREATE TABLE students_unnormalized (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100),
+    courses VARCHAR(200)
+);
+
+CREATE TABLE students_normalized (
+    student_id INT,
+    student_name VARCHAR(100),
+    course VARCHAR(50),
+    PRIMARY KEY (student_id, course)
+);
+
+-- Employee Contact Tables
+CREATE TABLE employees_unnormalized (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(100),
+    phone1 VARCHAR(20),
+    phone2 VARCHAR(20),
+    phone3 VARCHAR(20)
+);
+
+CREATE TABLE employees_normalized (
+    emp_id INT,
+    emp_name VARCHAR(100),
+    PRIMARY KEY (emp_id)
+);
+
+CREATE TABLE employee_phones (
+    emp_id INT,
+    phone_number VARCHAR(20),
+    phone_type VARCHAR(20),
+    PRIMARY KEY (emp_id, phone_number),
+    FOREIGN KEY (emp_id) REFERENCES employees_normalized(emp_id)
+);</div>
+                    </div>
+                </div>
+
+                <!-- Slide 3: Insert Sample Data -->
+                <div class="slide">
+                    <h1>Insert Sample Data</h1>
+                    
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Insert unnormalized student data
+INSERT INTO students_unnormalized VALUES
+(1, 'Alice Brown', 'Math, Physics, Chemistry'),
+(2, 'Bob Smith', 'Biology, Chemistry'),
+(3, 'Carol Davis', 'History, English, Math');
+
+-- Insert normalized student data
+INSERT INTO students_normalized VALUES
+(1, 'Alice Brown', 'Math'),
+(1, 'Alice Brown', 'Physics'),
+(1, 'Alice Brown', 'Chemistry'),
+(2, 'Bob Smith', 'Biology'),
+(2, 'Bob Smith', 'Chemistry'),
+(3, 'Carol Davis', 'History'),
+(3, 'Carol Davis', 'English'),
+(3, 'Carol Davis', 'Math');
+
+-- Insert unnormalized employee data
+INSERT INTO employees_unnormalized VALUES
+(101, 'John Doe', '555-1234', '555-5678', NULL),
+(102, 'Jane Wilson', '555-9999', NULL, NULL),
+(103, 'Mike Johnson', '555-1111', '555-2222', '555-3333');
+
+-- Insert normalized employee data
+INSERT INTO employees_normalized VALUES
+(101, 'John Doe'),
+(102, 'Jane Wilson'),
+(103, 'Mike Johnson');
+
+INSERT INTO employee_phones VALUES
+(101, '555-1234', 'Work'),
+(101, '555-5678', 'Mobile'),
+(102, '555-9999', 'Home'),
+(103, '555-1111', 'Work'),
+(103, '555-2222', 'Home'),
+(103, '555-3333', 'Mobile');</div>
+                    </div>
+                </div>
+
+                <!-- Slide 4: Question 1 -->
+                <div class="slide">
+                    <h1>Question 1: Find Students Taking Specific Course</h1>
+                    
+                    <div class="question-box">
+                        <strong>Question:</strong> Find all students who are taking 'Math' course.
+                    </div>
+
+                    <span class="step-label">Step 1: View Unnormalized Data</span>
+                    <table class="result-table bad-table">
+                        <thead>
+                            <tr>
+                                <th>student_id</th>
+                                <th>student_name</th>
+                                <th>courses</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Alice Brown</td><td>Math, Physics, Chemistry</td></tr>
+                            <tr><td>2</td><td>Bob Smith</td><td>Biology, Chemistry</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>History, English, Math</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="violation-box">
+                        <strong>Problem:</strong> Searching for 'Math' requires pattern matching on the comma-separated string, which is inefficient and error-prone.
+                    </div>
+
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Inefficient query on unnormalized table
+SELECT student_id, student_name
+FROM students_unnormalized
+WHERE courses LIKE '%Math%';</div>
+                    </div>
+                </div>
+
+                <!-- Slide 5: Question 1 Solution -->
+                <div class="slide">
+                    <h1>Question 1: Solution with Normalized Data</h1>
+
+                    <span class="step-label">Step 2: View Normalized Data</span>
+                    <table class="result-table good-table">
+                        <thead>
+                            <tr>
+                                <th>student_id</th>
+                                <th>student_name</th>
+                                <th>course</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Alice Brown</td><td>Math</td></tr>
+                            <tr><td>1</td><td>Alice Brown</td><td>Physics</td></tr>
+                            <tr><td>1</td><td>Alice Brown</td><td>Chemistry</td></tr>
+                            <tr><td>2</td><td>Bob Smith</td><td>Biology</td></tr>
+                            <tr><td>2</td><td>Bob Smith</td><td>Chemistry</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>History</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>English</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>Math</td></tr>
+                        </tbody>
+                    </table>
+
+                    <span class="step-label">Step 3: Execute Query</span>
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Efficient query on normalized table
+SELECT DISTINCT student_id, student_name
+FROM students_normalized
+WHERE course = 'Math';</div>
+                    </div>
+
+                    <span class="step-label">Step 4: Expected Output</span>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>student_id</th>
+                                <th>student_name</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Alice Brown</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Slide 6: Question 2 -->
+                <div class="slide">
+                    <h1>Question 2: Count Courses Per Student</h1>
+                    
+                    <div class="question-box">
+                        <strong>Question:</strong> Find how many courses each student is taking.
+                    </div>
+
+                    <span class="step-label">Step 1: Problem with Unnormalized Data</span>
+                    <div class="violation-box">
+                        <strong>Issue:</strong> Cannot directly count courses because they're stored as comma-separated values. Would need complex string parsing.
+                    </div>
+
+                    <span class="step-label">Step 2: View Normalized Data</span>
+                    <table class="result-table good-table">
+                        <thead>
+                            <tr>
+                                <th>student_id</th>
+                                <th>student_name</th>
+                                <th>course</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Alice Brown</td><td>Math</td></tr>
+                            <tr><td>1</td><td>Alice Brown</td><td>Physics</td></tr>
+                            <tr><td>1</td><td>Alice Brown</td><td>Chemistry</td></tr>
+                            <tr><td>2</td><td>Bob Smith</td><td>Biology</td></tr>
+                            <tr><td>2</td><td>Bob Smith</td><td>Chemistry</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>History</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>English</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>Math</td></tr>
+                        </tbody>
+                    </table>
+
+                    <span class="step-label">Step 3: Execute Query</span>
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Simple count query on normalized table
+SELECT student_id, student_name, COUNT(*) as course_count
+FROM students_normalized
+GROUP BY student_id, student_name;</div>
+                    </div>
+
+                    <span class="step-label">Step 4: Expected Output</span>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>student_id</th>
+                                <th>student_name</th>
+                                <th>course_count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Alice Brown</td><td>3</td></tr>
+                            <tr><td>2</td><td>Bob Smith</td><td>2</td></tr>
+                            <tr><td>3</td><td>Carol Davis</td><td>3</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Slide 7: Question 3 -->
+                <div class="slide">
+                    <h1>Question 3: Find Most Popular Course</h1>
+                    
+                    <div class="question-box">
+                        <strong>Question:</strong> Which course has the most students enrolled?
+                    </div>
+
+                    <span class="step-label">Step 1: Problem with Unnormalized Data</span>
+                    <div class="violation-box">
+                        <strong>Issue:</strong> Cannot aggregate by course because courses are mixed in comma-separated strings. Would require complex string manipulation and temporary tables.
+                    </div>
+
+                    <span class="step-label">Step 2: Use Normalized Data</span>
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Count students per course
+SELECT course, COUNT(*) as student_count
+FROM students_normalized
+GROUP BY course
+ORDER BY student_count DESC;</div>
+                    </div>
+
+                    <span class="step-label">Step 3: Expected Output</span>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>course</th>
+                                <th>student_count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Chemistry</td><td>2</td></tr>
+                            <tr><td>Math</td><td>2</td></tr>
+                            <tr><td>Biology</td><td>1</td></tr>
+                            <tr><td>English</td><td>1</td></tr>
+                            <tr><td>History</td><td>1</td></tr>
+                            <tr><td>Physics</td><td>1</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="solution-box">
+                        <strong>✓ Benefit:</strong> With normalized data, this query is straightforward using standard GROUP BY and COUNT functions.
+                    </div>
+                </div>
+
+                <!-- Slide 8: Question 4 -->
+                <div class="slide">
+                    <h1>Question 4: Find Employees by Phone Type</h1>
+                    
+                    <div class="question-box">
+                        <strong>Question:</strong> Find all employees who have a 'Mobile' phone number.
+                    </div>
+
+                    <span class="step-label">Step 1: View Unnormalized Data</span>
+                    <table class="result-table bad-table">
+                        <thead>
+                            <tr>
+                                <th>emp_id</th>
+                                <th>emp_name</th>
+                                <th>phone1</th>
+                                <th>phone2</th>
+                                <th>phone3</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>101</td><td>John Doe</td><td>555-1234</td><td>555-5678</td><td>NULL</td></tr>
+                            <tr><td>102</td><td>Jane Wilson</td><td>555-9999</td><td>NULL</td><td>NULL</td></tr>
+                            <tr><td>103</td><td>Mike Johnson</td><td>555-1111</td><td>555-2222</td><td>555-3333</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="violation-box">
+                        <strong>Problem:</strong> No way to distinguish phone types (Work, Home, Mobile) in this structure. Cannot filter by phone type.
+                    </div>
+
+                    <span class="step-label">Step 2: View Normalized Structure</span>
+                    <div class="info-box">
+                        <strong>Normalized Design:</strong> Separate tables allow us to store phone type information.
+                    </div>
+
+                    <table class="result-table good-table">
+                        <thead>
+                            <tr>
+                                <th>emp_id</th>
+                                <th>phone_number</th>
+                                <th>phone_type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>101</td><td>555-1234</td><td>Work</td></tr>
+                            <tr><td>101</td><td>555-5678</td><td>Mobile</td></tr>
+                            <tr><td>102</td><td>555-9999</td><td>Home</td></tr>
+                            <tr><td>103</td><td>555-1111</td><td>Work</td></tr>
+                            <tr><td>103</td><td>555-2222</td><td>Home</td></tr>
+                            <tr><td>103</td><td>555-3333</td><td>Mobile</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Slide 9: Question 4 Solution -->
+                <div class="slide">
+                    <h1>Question 4: Solution</h1>
+
+                    <span class="step-label">Step 3: Execute Query</span>
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Find employees with mobile phones
+SELECT DISTINCT e.emp_id, e.emp_name
+FROM employees_normalized e
+JOIN employee_phones p ON e.emp_id = p.emp_id
+WHERE p.phone_type = 'Mobile';</div>
+                    </div>
+
+                    <span class="step-label">Step 4: Expected Output</span>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>emp_id</th>
+                                <th>emp_name</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>101</td><td>John Doe</td></tr>
+                            <tr><td>103</td><td>Mike Johnson</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="solution-box">
+                        <strong>✓ Benefits of Normalized Design:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Can filter by phone type easily</li>
+                            <li>No limit on number of phones per employee</li>
+                            <li>Can add new phone types without schema changes</li>
+                            <li>No wasted space with NULL values</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Slide 10: Question 5 -->
+                <div class="slide">
+                    <h1>Question 5: Count Phone Numbers Per Employee</h1>
+                    
+                    <div class="question-box">
+                        <strong>Question:</strong> How many phone numbers does each employee have?
+                    </div>
+
+                    <span class="step-label">Step 1: Problem with Unnormalized Data</span>
+                    <div class="violation-box">
+                        <strong>Issue:</strong> Must count non-NULL values across multiple columns, which is complex and inflexible.
+                    </div>
+
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Complex query needed for unnormalized table
+SELECT emp_id, emp_name,
+    (CASE WHEN phone1 IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN phone2 IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN phone3 IS NOT NULL THEN 1 ELSE 0 END) as phone_count
+FROM employees_unnormalized;</div>
+                    </div>
+
+                    <span class="step-label">Step 2: Simple Query with Normalized Data</span>
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Simple COUNT query on normalized table
+SELECT e.emp_id, e.emp_name, COUNT(p.phone_number) as phone_count
+FROM employees_normalized e
+LEFT JOIN employee_phones p ON e.emp_id = p.emp_id
+GROUP BY e.emp_id, e.emp_name;</div>
+                    </div>
+
+                    <span class="step-label">Step 3: Expected Output</span>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>emp_id</th>
+                                <th>emp_name</th>
+                                <th>phone_count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>101</td><td>John Doe</td><td>2</td></tr>
+                            <tr><td>102</td><td>Jane Wilson</td><td>1</td></tr>
+                            <tr><td>103</td><td>Mike Johnson</td><td>3</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Slide 11: Key Takeaways -->
+                <div class="slide">
+                    <h1>Key Takeaways</h1>
+                    
+                    <h2>Summary of 1NF Violations and Solutions</h2>
+
+                    <div class="concept-box">
+                        <strong>Common 1NF Violations:</strong>
+                        <ul style="margin-top: 15px;">
+                            <li><strong>Multiple values in single cell:</strong> "Math, Physics, Chemistry"</li>
+                            <li><strong>Repeating columns:</strong> phone1, phone2, phone3</li>
+                            <li><strong>Non-atomic values:</strong> "123 Main St, NY 10001"</li>
+                        </ul>
+                    </div>
+
+                    <div class="solution-box">
+                        <strong>Benefits of 1NF Compliance:</strong>
+                        <ul style="margin-top: 15px;">
+                            <li><strong>Easy Querying:</strong> Use standard SQL operators (=, IN, LIKE) efficiently</li>
+                            <li><strong>Simple Aggregation:</strong> COUNT, SUM, AVG work naturally on atomic values</li>
+                            <li><strong>Data Integrity:</strong> Foreign keys enforce relationships properly</li>
+                            <li><strong>Scalability:</strong> No artificial limits on related data</li>
+                            <li><strong>Flexibility:</strong> Easy to add new attributes without schema changes</li>
+                        </ul>
+                    </div>
+
+                    <h2>Query Comparison</h2>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Unnormalized (Complex)</th>
+                                <th>Normalized (Simple)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Find specific value</td>
+                                <td>LIKE '%value%'</td>
+                                <td>column = 'value'</td>
+                            </tr>
+                            <tr>
+                                <td>Count items</td>
+                                <td>String parsing + CASE</td>
+                                <td>COUNT(*)</td>
+                            </tr>
+                            <tr>
+                                <td>Group by attribute</td>
+                                <td>Nearly impossible</td>
+                                <td>GROUP BY column</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Slide 12: Practice Exercises -->
+                <div class="slide">
+                    <h1>Practice Exercises</h1>
+                    
+                    <div class="concept-box">
+                        <strong>Challenge:</strong> Identify the 1NF violations in these table designs and suggest how to normalize them.
+                    </div>
+
+                    <h3>Exercise 1: Book Authors Table</h3>
+                    <table class="result-table bad-table">
+                        <thead>
+                            <tr>
+                                <th>book_id</th>
+                                <th>title</th>
+                                <th>authors</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Database Design</td><td>John Smith, Jane Doe</td></tr>
+                            <tr><td>2</td><td>SQL Mastery</td><td>Bob Johnson</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="question-box">
+                        <strong>Violation:</strong> Multiple authors stored in single cell
+                    </div>
+
+                    <h3>Exercise 2: Product Specifications</h3>
+                    <table class="result-table bad-table">
+                        <thead>
+                            <tr>
+                                <th>product_id</th>
+                                <th>name</th>
+                                <th>spec1</th>
+                                <th>spec2</th>
+                                <th>spec3</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>101</td><td>Laptop</td><td>16GB RAM</td><td>512GB SSD</td><td>NULL</td></tr>
+                            <tr><td>102</td><td>Phone</td><td>6GB RAM</td><td>128GB Storage</td><td>5G</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="question-box">
+                        <strong>Violation:</strong> Repeating groups (spec1, spec2, spec3)
+                    </div>
+                </div>
+
+                <!-- Slide 13: Normalization Checklist -->
+                <div class="slide">
+                    <h1>1NF Normalization Checklist</h1>
+                    
+                    <div class="info-box">
+                        <strong>Step-by-Step Process to Achieve 1NF:</strong>
+                    </div>
+
+                    <h3>Step 1: Identify Violations</h3>
+                    <ul>
+                        <li>Look for comma-separated values in cells</li>
+                        <li>Find columns with similar names (col1, col2, col3)</li>
+                        <li>Check for concatenated data (full addresses, names)</li>
+                        <li>Spot array-like structures within cells</li>
+                    </ul>
+
+                    <h3>Step 2: Split Multi-Value Cells</h3>
+                    <ul>
+                        <li>Create new rows for each value in multi-value cells</li>
+                        <li>Ensure primary key includes all necessary columns</li>
+                        <li>Example: One row per course enrollment instead of all courses in one cell</li>
+                    </ul>
+
+                    <h3>Step 3: Eliminate Repeating Groups</h3>
+                    <ul>
+                        <li>Create a separate related table</li>
+                        <li>Move repeating columns to new table</li>
+                        <li>Establish foreign key relationship</li>
+                        <li>Example: Create phone_numbers table instead of phone1, phone2, phone3</li>
+                    </ul>
+
+                    <h3>Step 4: Break Down Composite Values</h3>
+                    <ul>
+                        <li>Split concatenated values into separate columns</li>
+                        <li>Each column should contain one logical unit</li>
+                        <li>Example: Split "123 Main St, NY 10001" into street, city, state, zip</li>
+                    </ul>
+
+                    <h3>Step 5: Verify</h3>
+                    <ul>
+                        <li>Each cell contains exactly one value</li>
+                        <li>All values in a column are of same type</li>
+                        <li>No repeating column patterns</li>
+                        <li>Can query individual attributes easily</li>
+                    </ul>
+                </div>
+
+                <!-- Slide 14: Common Mistakes -->
+                <div class="slide">
+                    <h1>Common Mistakes to Avoid</h1>
+
+                    <h3>❌ Mistake 1: Using Delimiters Instead of Normalizing</h3>
+                    <div class="violation-box">
+                        <strong>Wrong Approach:</strong> Using semicolons instead of commas
+                        <div style="margin-top: 10px; font-family: monospace;">
+                            courses: "Math; Physics; Chemistry"
+                        </div>
+                    </div>
+                    <div class="solution-box">
+                        <strong>Correct Approach:</strong> Create separate rows
+                        <div style="margin-top: 10px;">
+                            Still violates 1NF! Must create separate rows for each course.
+                        </div>
+                    </div>
+
+                    <h3>❌ Mistake 2: Over-Normalization of Truly Atomic Data</h3>
+                    <div class="violation-box">
+                        <strong>Wrong Approach:</strong> Splitting first_name into first and last character columns
+                    </div>
+                    <div class="solution-box">
+                        <strong>Correct Approach:</strong> Names are atomic values at the logical level. Don't split beyond what makes sense for your queries.
+                    </div>
+
+                    <h3>❌ Mistake 3: Using JSON or XML in Columns</h3>
+                    <div class="violation-box">
+                        <strong>Wrong:</strong>
+                        <div style="margin-top: 10px; font-family: monospace;">
+                            attributes: '{"color": "red", "size": "large"}'
+                        </div>
+                    </div>
+                    <div class="solution-box">
+                        <strong>Better:</strong> Create separate columns (color, size) or a related attributes table
+                    </div>
+
+                    <h3>✓ When To Stop Normalizing</h3>
+                    <ul>
+                        <li>When values are truly atomic for your use case</li>
+                        <li>When further splitting would make queries more complex without benefit</li>
+                        <li>Example: Email addresses are atomic (don't split username and domain)</li>
+                    </ul>
+                </div>
+
+                <!-- Slide 15: Real-World Example -->
+                <div class="slide">
+                    <h1>Real-World Example: E-Commerce Orders</h1>
+                    
+                    <h3>❌ Common Bad Design (Violates 1NF):</h3>
+                    <table class="result-table bad-table">
+                        <thead>
+                            <tr>
+                                <th>order_id</th>
+                                <th>customer</th>
+                                <th>items</th>
+                                <th>prices</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1001</td>
+                                <td>Alice</td>
+                                <td>Laptop, Mouse</td>
+                                <td>999.99, 29.99</td>
+                            </tr>
+                            <tr>
+                                <td>1002</td>
+                                <td>Bob</td>
+                                <td>Keyboard</td>
+                                <td>79.99</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="violation-box">
+                        <strong>Problems:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Multiple items in single cell</li>
+                            <li>Relationship between item and price is positional</li>
+                            <li>Cannot calculate order totals reliably</li>
+                            <li>Cannot track inventory by item</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Slide 16: Real-World Solution -->
+                <div class="slide">
+                    <h1>Real-World Solution: Normalized Design</h1>
+
+                    <h3>✓ Proper Normalized Design (1NF Compliant):</h3>
+                    
+                    <div style="margin: 20px 0;">
+                        <strong>Orders Table:</strong>
+                        <table class="result-table good-table">
+                            <thead>
+                                <tr>
+                                    <th>order_id</th>
+                                    <th>customer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>1001</td><td>Alice</td></tr>
+                                <tr><td>1002</td><td>Bob</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin: 20px 0;">
+                        <strong>Order_Items Table:</strong>
+                        <table class="result-table good-table">
+                            <thead>
+                                <tr>
+                                    <th>order_id</th>
+                                    <th>item</th>
+                                    <th>price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>1001</td><td>Laptop</td><td>999.99</td></tr>
+                                <tr><td>1001</td><td>Mouse</td><td>29.99</td></tr>
+                                <tr><td>1002</td><td>Keyboard</td><td>79.99</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="code-wrapper">
+                        <button class="copy-button" onclick="copyCode(this)">📋 Copy</button>
+                        <div class="sql-code">-- Now we can easily calculate order totals
+SELECT o.order_id, o.customer, SUM(oi.price) as total
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+GROUP BY o.order_id, o.customer;
+
+-- Find most popular items
+SELECT item, COUNT(*) as times_ordered
+FROM order_items
+GROUP BY item
+ORDER BY times_ordered DESC;</div>
+                    </div>
+                </div>
+
+                <!-- Slide 17: Conclusion -->
+                <div class="slide">
+                    <h1>Conclusion</h1>
+                    
+                    <h2>What We Learned</h2>
+                    
+                    <div class="concept-box">
+                        <strong>Key Concepts:</strong>
+                        <ul style="margin-top: 15px;">
+                            <li><strong>Atomic Values:</strong> Each cell contains one indivisible piece of data</li>
+                            <li><strong>No Repeating Groups:</strong> Avoid columns like col1, col2, col3</li>
+                            <li><strong>Better Queries:</strong> 1NF enables efficient searching and aggregation</li>
+                            <li><strong>Data Integrity:</strong> Proper structure prevents data anomalies</li>
+                            <li><strong>Foundation:</strong> Required before 2NF and 3NF normalization</li>
+                        </ul>
+                    </div>
+
+                    <h2>Quick Reference</h2>
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>Violation Type</th>
+                                <th>Example</th>
+                                <th>Solution</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Multi-value cells</td>
+                                <td>"A, B, C"</td>
+                                <td>Create separate rows</td>
+                            </tr>
+                            <tr>
+                                <td>Repeating columns</td>
+                                <td>col1, col2, col3</td>
+                                <td>Create related table</td>
+                            </tr>
+                            <tr>
+                                <td>Composite values</td>
+                                <td>"123 Main St, NY"</td>
+                                <td>Split into atomic columns</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="info-box" style="margin-top: 30px;">
+                        <strong>Next Steps:</strong> Once your tables are in 1NF, you can proceed to Second Normal Form (2NF) which deals with partial dependencies, and Third Normal Form (3NF) which eliminates transitive dependencies.
+                    </div>
+
+                    <p style="margin-top: 30px; font-size: 1.2em; color: #667eea; text-align: center; font-weight: 600;">
+                        Practice these concepts to master database normalization! 🎓
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <button id="prevButton" class="nav-button prev-button" disabled onclick="changeSlide(-1)">&#10094;</button>
+        <button id="nextButton" class="nav-button next-button" onclick="changeSlide(1)">&#10095;</button>
+
+        <!-- Progress Dots -->
+        <div class="progress-indicator" id="progressIndicator"></div>
+
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slidesContainer = document.getElementById('slidesContainer');
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        const prevButton = document.getElementById('prevButton');
+        const nextButton = document.getElementById('nextButton');
+        const progressIndicator = document.getElementById('progressIndicator');
+
+        // Setup progress dots
+        for (let i = 0; i < totalSlides; i++) {
+            const dot = document.createElement('span');
+            dot.classList.add('progress-dot');
+            dot.setAttribute('onclick', `goToSlide(${i})`);
+            progressIndicator.appendChild(dot);
+        }
+        const dots = document.querySelectorAll('.progress-dot');
+
+        function updateSlide() {
+            slidesContainer.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            // Update buttons
+            prevButton.disabled = currentSlide === 0;
+            nextButton.disabled = currentSlide === totalSlides - 1;
+
+            // Update dots
+            dots.forEach((dot, index) => {
+                dot.classList.remove('active');
+                if (index === currentSlide) {
+                    dot.classList.add('active');
+                }
+            });
+        }
+
+        function changeSlide(direction) {
+            currentSlide += direction;
+            if (currentSlide < 0) currentSlide = 0;
+            if (currentSlide >= totalSlides) currentSlide = totalSlides - 1;
+            updateSlide();
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlide();
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+            if (e.key === 'ArrowRight') changeSlide(1);
+        });
+
+        // Copy code functionality
+        function copyCode(button) {
+            const codeWrapper = button.parentElement;
+            const codeBlock = codeWrapper.querySelector('.sql-code');
+            const code = codeBlock.textContent;
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    const originalText = button.innerHTML;
+                    button.innerHTML = '✓ Copied!';
+                    button.classList.add('copied');
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.remove('copied');
+                    }, 2000);
+                } else {
+                    throw new Error('Fallback copy failed');
+                }
+            } catch (err) {
+                console.error('Failed to copy:', err);
+                button.innerHTML = '✗ Failed';
+                setTimeout(() => {
+                    button.innerHTML = '📋 Copy';
+                }, 2000);
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // Initialize
+        updateSlide();
+    </script>
+</body>
+</html>
