@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1st Normal Form (1NF) Guide - Simplified</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -81,6 +81,45 @@
             background-color: #e0f2f1;
             font-weight: 600;
         }
+        /* START OF CODE BLOCK FIX */
+        .code-container {
+            position: relative;
+            background-color: #2d3748; /* Dark background for code */
+            color: #f7fafc;
+            padding: 1.5rem; /* Increased padding */
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            width: 100%; /* Take full width of its column */
+            max-width: 800px; /* Max width constraint */
+            /* Add min-height for better visibility */
+            min-height: 150px; 
+            overflow-x: auto; /* Enable horizontal scroll for long lines */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .code-container code {
+            font-family: monospace;
+            white-space: pre; /* Essential for preventing long lines from wrapping */
+            display: block;
+            font-size: 0.9rem; /* Slightly smaller font for more lines */
+            line-height: 1.4;
+        }
+        /* END OF CODE BLOCK FIX */
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            background-color: #48bb78; /* Green button */
+            color: white;
+            border-radius: 0.3rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .copy-btn:hover {
+            background-color: #38a169;
+        }
     </style>
 </head>
 <body>
@@ -114,9 +153,6 @@
                 <p class="text-gray-600 mt-2">
                     If you try to find all students taking 'Physics', and the course cell holds "Math, Physics", a simple search won't work correctly. By making each cell atomic, queries become straightforward and reliable.
                 </p>
-                <p class="text-gray-600 mt-2">
-                    Another violation is using multiple columns for the same thing, like <strong class="text-teal-600">Phone1</strong>, <strong class="text-teal-600">Phone2</strong>, and <strong class="text-teal-600">Phone3</strong>. This is called a "repeating group" and also needs to be fixed to comply with 1NF.
-                </p>
             </section>
         </div>
 
@@ -141,6 +177,23 @@
                 </table>
                 <p class="mt-2 text-sm text-red-500"><strong>Violation:</strong> The 'Courses' column contains multiple values separated by commas.</p>
             </div>
+
+             <h3 class="text-2xl font-semibold text-gray-800 mt-8 mb-3">MySQL Code (Non-1NF Structure)</h3>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)" data-code-target="code-non-1nf">Copy Code</button>
+                <pre><code id="code-non-1nf">-- Non-1NF Table Structure (Violates Atomicity)
+CREATE TABLE Students_Non_1NF (
+    StudentID VARCHAR(10) PRIMARY KEY, -- Primary key added for uniqueness
+    StudentName VARCHAR(50) NOT NULL,
+    Courses VARCHAR(100) NOT NULL 
+    -- Note: This structure allows non-atomic values in 'Courses'
+);
+
+INSERT INTO Students_Non_1NF (StudentID, StudentName, Courses) VALUES
+('S001', 'Ananya', 'Math, Physics'),
+('S002', 'Rahul', 'Chemistry'),
+('S003', 'Priya', 'Math, Biology, CS');</code></pre>
+            </div>
         </div>
 
         <div class="page bg-white">
@@ -163,15 +216,34 @@
                     </tbody>
                 </table>
                 <p class="mt-2 text-sm text-gray-500">
-                    <strong>Result:</strong> Every cell is now a single, atomic value. The <strong>Primary Key</strong> would be a combination of (StudentID, Course).
+                    <strong>Result:</strong> Every cell is now a single, atomic value. The <strong>Primary Key</strong> is the composite key of (StudentID, Course).
                 </p>
             </div>
             
+            <h3 class="text-2xl font-semibold text-gray-800 mt-8 mb-3">MySQL Code (Flattened Table)</h3>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)" data-code-target="code-flattened">Copy Code</button>
+                <pre><code id="code-flattened">-- 1NF Solution A: Flattened Table (Higher Redundancy)
+CREATE TABLE Students_1NF_Flattened (
+    StudentID VARCHAR(10) NOT NULL,
+    StudentName VARCHAR(50) NOT NULL,
+    Course VARCHAR(50) NOT NULL,
+    PRIMARY KEY (StudentID, Course) -- Composite Key: ensures StudentID/Course is unique
+);
+
+INSERT INTO Students_1NF_Flattened (StudentID, StudentName, Course) VALUES
+('S001', 'Ananya', 'Math'),
+('S001', 'Ananya', 'Physics'),
+('S002', 'Rahul', 'Chemistry'),
+('S003', 'Priya', 'Math'),
+('S003', 'Priya', 'Biology'),
+('S003', 'Priya', 'CS');</code></pre>
+            </div>
+
             <h3 class="text-2xl font-semibold text-gray-800 mt-8">Drawbacks of Flattening:</h3>
             <ul class="list-disc pl-6 text-gray-600 space-y-2 mt-3">
                 <li><strong>Data Repeats:</strong> The Student's name (<strong class="text-red-600">Ananya</strong>) is written multiple times.</li>
                 <li><strong>Bad Updates:</strong> If a student changes their name, you have to update multiple rows, risking errors.</li>
-                <li>This method is simple, but not always the best database design.</li>
             </ul>
         </div>
 
@@ -212,12 +284,48 @@
                     <strong>Result:</strong> Both tables are in 1NF. The <strong>StudentID (FK)</strong> links the two tables together.
                 </p>
             </div>
+
+            <h3 class="text-2xl font-semibold text-gray-800 mt-8 mb-3">MySQL Code (Decomposed Tables)</h3>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)" data-code-target="code-decomposed">Copy Code</button>
+                <pre><code id="code-decomposed">-- 1NF Solution B: Decomposed Tables (Preferred Relational Design)
+
+-- Table 1: Students (Stores unique student data)
+CREATE TABLE Students (
+    StudentID VARCHAR(10) PRIMARY KEY,
+    StudentName VARCHAR(50) NOT NULL
+);
+
+-- Insert Sample Data for Students
+INSERT INTO Students (StudentID, StudentName) VALUES
+('S001', 'Ananya'),
+('S002', 'Rahul'),
+('S003', 'Priya');
+
+
+-- Table 2: Enrollments (Stores the relationship/course taken by each student)
+CREATE TABLE Enrollments (
+    EnrollmentID INT AUTO_INCREMENT PRIMARY KEY,
+    StudentID VARCHAR(10) NOT NULL,
+    Course VARCHAR(50) NOT NULL,
+    FOREIGN KEY (StudentID) REFERENCES Students(StudentID)
+    -- The composite key (StudentID, Course) is also a strong candidate key here
+);
+
+-- Insert Sample Data for Enrollments
+INSERT INTO Enrollments (StudentID, Course) VALUES
+('S001', 'Math'),
+('S001', 'Physics'),
+('S002', 'Chemistry'),
+('S003', 'Math'),
+('S003', 'Biology'),
+('S003', 'CS');</code></pre>
+            </div>
             
             <h3 class="text-2xl font-semibold text-gray-800 mt-8">Benefits of Splitting:</h3>
             <ul class="list-disc pl-6 text-gray-600 space-y-2 mt-3">
                 <li><strong>No Repetition:</strong> Student names are stored only once.</li>
                 <li><strong>Easy Updates:</strong> Change a name in one place (Students table).</li>
-                <li>This is the first step toward <strong>2nd Normal Form (2NF)</strong>.</li>
             </ul>
         </div>
 
@@ -266,11 +374,30 @@
                 </table>
             </div>
 
+            <h3 class="text-2xl font-semibold text-gray-800 mt-8 mb-3">MySQL Code (Practice Solution)</h3>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)" data-code-target="code-practice">Copy Code</button>
+                <pre><code id="code-practice">-- Solution to Practice Question (Flattened Orders)
+CREATE TABLE Orders_1NF_Flattened (
+    OrderID VARCHAR(10) NOT NULL,
+    Customer VARCHAR(50) NOT NULL,
+    Item VARCHAR(50) NOT NULL,
+    PRIMARY KEY (OrderID, Item) -- Composite Key: ensures OrderID/Item is unique
+);
+
+INSERT INTO Orders_1NF_Flattened (OrderID, Customer, Item) VALUES
+('O1001', 'Tina', 'Pen'),
+('O1001', 'Tina', 'Pencil'),
+('O1002', 'Kumar', 'Notebook'),
+('O1003', 'Tina', 'Eraser'),
+('O1003', 'Tina', 'Sharpener'),
+('O1003', 'Tina', 'Pen');</code></pre>
+            </div>
+
             <h2 class="text-3xl font-bold text-teal-600 mt-10 mb-6">Common Mistakes to Avoid</h2>
             <ul class="list-disc pl-6 text-gray-700 space-y-2 max-w-3xl">
                 <li class="text-red-600"><strong>Ignoring Lists:</strong> Don't leave comma-separated values; they will cause major problems when you try to query your data later.</li>
                 <li class="text-red-600"><strong>Repeating Columns:</strong> Avoid columns named `Address1`, `Address2`, etc. Create a separate table for multiple addresses instead.</li>
-                <li class="text-red-600"><strong>Missing Key:</strong> Always make sure your resulting 1NF table has a working Primary Key (even if it's a composite key).</li>
             </ul>
         </div>
     </div>
@@ -337,6 +464,34 @@
         // Handle window resize to re-apply the position based on the new viewport width
         window.addEventListener('resize', updatePagePosition);
 
+
+        /**
+         * Copies the content of the target code block to the clipboard.
+         * @param {HTMLElement} buttonElement - The button element that was clicked.
+         */
+        async function copyCode(buttonElement) {
+            const codeBlockId = buttonElement.getAttribute('data-code-target');
+            const codeElement = document.getElementById(codeBlockId);
+            const codeText = codeElement.innerText;
+
+            try {
+                // Use the modern clipboard API
+                await navigator.clipboard.writeText(codeText);
+                
+                // Temporary success feedback
+                buttonElement.textContent = 'Copied!';
+                setTimeout(() => {
+                    buttonElement.textContent = 'Copy Code';
+                }, 1500);
+
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+                buttonElement.textContent = 'Error!';
+                setTimeout(() => {
+                    buttonElement.textContent = 'Copy Code';
+                }, 1500);
+            }
+        }
     </script>
 </body>
 </html>
